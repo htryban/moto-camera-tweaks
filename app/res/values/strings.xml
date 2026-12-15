@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Moto Camera Tweaks</string>
+    <string name="description">Stock Moto camera (com.motorola.camera5) fixes: control panel choices such as the 3 s / 10 s timer work with sped-up animations, and the rear flash blinks during the self-timer countdown like on an iPhone.</string>
+</resources>
