@@ -28,6 +28,22 @@ An LSPosed module for the stock Motorola camera app (`com.motorola.camera5`).
   broadcast to `com.trydent.watchshutter`, nothing else receives it) when it pauses or resumes, so the
   preview stops before another app is shown on the screen.
 
+- **Viewfinder rectangle** for remotes. The camera draws the viewfinder inside one full-window GL surface, so no
+  view has its bounds (and in the half-opened "Quick review" layout it is only the right half, in the
+  landscape layout it is narrower than the screen). The module repeats the camera's own arithmetic
+  (`LayoutManager.getPreviewFitTransform` + `getYOffsetIfNotWideScreen`, as in `CameraSurfaceViewComponent`) with the live
+  layout manager. `am broadcast --user 0 -a com.trydent.cameratweaks.VIEWFINDER -p com.motorola.camera5` replies
+  `result=1, data="left,top,right,bottom,displayW,displayH"` in pixels of the display the camera is on (for example
+  `1116,304,2232,1793,2232,2484` in Quick review). It is also pushed (explicit broadcast
+  `com.trydent.cameratweaks.VIEWFINDER_CHANGED`, extra `rect`, same format, only to `com.trydent.watchshutter`) when it changes: the
+  window layout listener plus a 500 ms check while the camera is resumed, debounced.
+
+- **Zoom control for remotes.** `am broadcast --user 0 -a com.trydent.cameratweaks.ZOOM -p com.motorola.camera5 [--ef value 2.0]`
+  replies `result=1, data="current;min;max;preset,preset,..."` (e.g. `1.00;0.50;6.00;0.50,1.00,2.00,3.00,6.00`). With `value`, it
+  presses the nearest preset of the zoom pill: the pill's `handleJump` runs on the camera's FSM thread exactly as for a tap, so
+  the lens switch, the pill highlight and the preview all follow; the reply comes about 0.7 s later with the camera's actual
+  zoom. Only the pill's presets are reachable (not arbitrary values).
+
 ## Requirements
 
 - A rooted Motorola phone with LSPosed (libxposed API 102)
