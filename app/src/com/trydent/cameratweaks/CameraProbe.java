@@ -136,6 +136,8 @@ final class CameraProbe {
         for (Map.Entry<?, ?> e : active.entrySet()) {
             int ord = ((Enum<?>) e.getKey()).ordinal();
             if (values == null || ord >= values.length || values[ord] <= 0f) continue;
+            // Macro sits at 1.0 too, but it's a different lens, not a zoom step: leave it to the camera's own button.
+            if (((Enum<?>) e.getKey()).name().equals("M")) continue;
             Preset p = new Preset();
             p.value = values[ord]; p.segment = e.getKey();
             p.camera = field(e.getValue().getClass(), "mCameraType").get(e.getValue());
@@ -162,6 +164,7 @@ final class CameraProbe {
                     if (best == null) { reply.accept(null); return; }
                     final Preset target = best;
                     Object fsm = field(z.getClass(), "mFsmContext").get(z);
+                    if (fsm == null) { reply.accept(null); return; }
                     Handler h = (Handler) field(fsm.getClass(), "mHandler").get(fsm);
                     h.post(() -> {
                         try {
@@ -172,7 +175,7 @@ final class CameraProbe {
                                 }
                             }
                             Object toggle = field(z.getClass(), "mToggleTexture").get(z);
-                            for (Method m : toggle.getClass().getMethods()) {
+                            if (toggle != null) for (Method m : toggle.getClass().getMethods()) {
                                 if (m.getName().equals("onZoomChanged") && m.getParameterCount() == 3) {
                                     m.invoke(toggle, target.segment, target.value, true);
                                     break;
@@ -196,12 +199,19 @@ final class CameraProbe {
 
     /** The live zoom component that has presets for the current camera (the camera creates one per camera role). */
     private Object activeZoom() {
+        // The camera builds a new component for each layout (fold, unfold, Quick review) and the old ones linger:
+        // take the newest one that is wired to the camera (FSM context and pill present) and has presets.
         Object fallback = null;
-        for (WeakReference<Object> r : zooms) {
-            Object z = r.get();
-            if (z == null) continue;
-            try { if (!presets(z).isEmpty()) return z; } catch (Throwable ignored) { }
-            fallback = z;
+        for (int i = zooms.size() - 1; i >= 0; i--) {
+            Object z = zooms.get(i).get();
+            if (z == null) { zooms.remove(i); continue; }
+            try {
+                boolean wired = field(z.getClass(), "mFsmContext").get(z) != null;
+                boolean hasPill = field(z.getClass(), "mToggleTexture").get(z) != null;
+                boolean hasPresets = !presets(z).isEmpty();
+                if (wired && hasPill && hasPresets) return z;
+                if (wired && hasPresets && fallback == null) fallback = z;
+            } catch (Throwable ignored) { }
         }
         return fallback;
     }
