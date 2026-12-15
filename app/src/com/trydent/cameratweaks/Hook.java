@@ -19,7 +19,8 @@ import io.github.libxposed.api.XposedModule;
  *
  * Fix: the coroutine's constructor gets a delay of 0, so the value is applied right away, while the row still exists.
  *
- * Also adds an iPhone-style blinking flash during the self-timer countdown ({@link TimerFlash}).
+ * Also adds an iPhone-style blinking flash during the self-timer countdown ({@link TimerFlash}), and a root-only
+ * broadcast to read and set the flash mode ({@link Remote}).
  */
 public class Hook extends XposedModule {
     static final String TAG = "CameraTweaks";
@@ -56,6 +57,12 @@ public class Hook extends XposedModule {
             log(Log.INFO, TAG, "timer flash hooks installed");
         } catch (Throwable t) {
             log(Log.WARN, TAG, "timer flash install failed", t);
+        }
+        try {
+            new Remote(this).install(cl);
+            log(Log.INFO, TAG, "remote control hooks installed");
+        } catch (Throwable t) {
+            log(Log.WARN, TAG, "remote control install failed", t);
         }
     }
 }

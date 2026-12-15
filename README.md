@@ -17,6 +17,13 @@ An LSPosed module for the stock Motorola camera app (`com.motorola.camera5`).
   request. Turn it off with `adb shell settings put global camera_tweaks_timer_flash 0` (`1` turns it
   back on). It uses the rear flash; the front camera has none.
 
+- **Flash control for remotes.** Root (or adb shell) can read and change the camera's flash mode while
+  the camera is open, which [Watch Shutter](https://github.com/htryban/watch-shutter) uses:
+  `am broadcast --user 0 -a com.trydent.cameratweaks.FLASH -p com.motorola.camera5 --ei value N`
+  with N = 0 off, 1 on, 2 auto, 3 torch (leave out `--ei value N` to just read it). The reply is
+  `result=1` with the current value; ordinary apps can't send it (it requires a permission only the
+  shell and root hold).
+
 ## Requirements
 
 - A rooted Motorola phone with LSPosed (libxposed API 102)
