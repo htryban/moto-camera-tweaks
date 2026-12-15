@@ -25,6 +25,10 @@ import io.github.libxposed.api.XposedInterface;
  */
 final class Remote {
     static final String ACTION_FLASH = "com.trydent.cameratweaks.FLASH";
+    static final String ACTION_PAUSED = "com.trydent.cameratweaks.CAMERA_PAUSED";
+    static final String ACTION_RESUMED = "com.trydent.cameratweaks.CAMERA_RESUMED";
+    /** The only listener (Watch Shutter's live preview); sent explicitly, and dropped when it isn't listening. */
+    private static final String LISTENER = "com.trydent.watchshutter";
     private static final String SETTINGS = "com.motorola.camera.settings.SettingsManager";
 
     private final Hook module;
@@ -42,8 +46,18 @@ final class Remote {
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(chain -> {
                     Object r = chain.proceed();
-                    if (!registered) register(((Activity) chain.getThisObject()).getApplicationContext(), cl);
+                    Activity a = (Activity) chain.getThisObject();
+                    if (!registered) register(a.getApplicationContext(), cl);
+                    notifyState(a, ACTION_RESUMED);
                     return r;
+                });
+        // Tell the preview remote BEFORE the camera goes away, so it can stop streaming the screen before another app
+        // appears on it.
+        module.hook(Activity.class.getDeclaredMethod("onPause"))
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain -> {
+                    notifyState((Activity) chain.getThisObject(), ACTION_PAUSED);
+                    return chain.proceed();
                 });
     }
 
@@ -79,6 +93,14 @@ final class Remote {
             }
         }, new IntentFilter(ACTION_FLASH), "android.permission.DUMP", null, Context.RECEIVER_EXPORTED);
         module.log(Log.INFO, Hook.TAG, "remote flash receiver registered");
+    }
+
+    private void notifyState(Activity a, String action) {
+        try {
+            a.sendBroadcast(new Intent(action).setPackage(LISTENER).addFlags(Intent.FLAG_RECEIVER_FOREGROUND));
+        } catch (Throwable t) {
+            module.log(Log.WARN, Hook.TAG, "state broadcast failed", t);
+        }
     }
 
     private int current() throws Throwable {

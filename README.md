@@ -24,6 +24,10 @@ An LSPosed module for the stock Motorola camera app (`com.motorola.camera5`).
   `result=1` with the current value; ordinary apps can't send it (it requires a permission only the
   shell and root hold).
 
+- **Camera pause/resume notice** for Watch Shutter's live preview: the camera tells it (by an explicit
+  broadcast to `com.trydent.watchshutter`, nothing else receives it) when it pauses or resumes, so the
+  preview stops before another app is shown on the screen.
+
 ## Requirements
 
 - A rooted Motorola phone with LSPosed (libxposed API 102)
