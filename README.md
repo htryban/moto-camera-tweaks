@@ -17,6 +17,17 @@ An LSPosed module for the stock Motorola camera app (`com.motorola.camera5`).
   request. Turn it off with `adb shell settings put global camera_tweaks_timer_flash 0` (`1` turns it
   back on). It uses the rear flash; the front camera has none.
 
+- **Timer burst.** When a self-timer countdown ends in a photo mode (from the timer button, or from
+  Watch Shutter / the assistant with a timer), the camera takes 5 photos instead of one, then a second
+  after the last one the rear flash blinks twice to say it's finished. The extra shots are the
+  shutter's own click with the countdown switched off for that click, so the timer setting is never
+  touched and each shot is a normal photo. Anything that interrupts the camera (back, pause, mode or
+  camera switch, a failed capture, a manual shutter press) ends the burst without the finish blink.
+  Video, plain shutter presses and Photo Booth are unaffected. Settings (`adb shell settings put global
+  ...`): `camera_tweaks_timer_burst` = number of photos (default 5; `1` or `0` = off, one photo as
+  before) and `camera_tweaks_done_flash` (default `1`; `0` = no finish blink, and the front camera has
+  no flash to blink).
+
 - **Flash control for remotes.** Root (or adb shell) can read and change the camera's flash mode while
   the camera is open, which [Watch Shutter](https://github.com/htryban/watch-shutter) uses:
   `am broadcast --user 0 -a com.trydent.cameratweaks.FLASH -p com.motorola.camera5 --ei value N`

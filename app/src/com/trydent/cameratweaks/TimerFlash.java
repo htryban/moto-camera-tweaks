@@ -37,6 +37,7 @@ final class TimerFlash {
     private final ThreadLocal<Boolean> ours = new ThreadLocal<>();
     private boolean lit;
     private boolean loggedOk;
+    private volatile boolean logNextOn;
     private int generation;
 
     private Constructor<CaptureRequest> copyCtor;
@@ -47,7 +48,10 @@ final class TimerFlash {
         this.mod = mod;
     }
 
+    private ClassLoader appLoader;
+
     void install(ClassLoader cl) throws Throwable {
+        appLoader = cl;
         copyCtor = CaptureRequest.class.getDeclaredConstructor(CaptureRequest.class);
         copyCtor.setAccessible(true);
         settingsField = CaptureRequest.class.getDeclaredField("mLogicalCameraSettings");
@@ -127,6 +131,40 @@ final class TimerFlash {
         });
     }
 
+    /** Blinks the torch [times] times (on for [onMs], off for [offMs]), e.g. as a "finished" signal. */
+    void blink(int times, long onMs, long offMs) {
+        main.post(() -> {
+            if (request == null || session == null) {
+                mod.log(Log.WARN, Hook.TAG, "done flash: preview unknown, skipped");
+                return;
+            }
+            if (isFront()) { mod.log(Log.INFO, Hook.TAG, "done flash: front camera, skipped"); return; }
+            int gen = ++generation;
+            mod.log(Log.INFO, Hook.TAG, "done flash: blinking " + times + "x");
+            logNextOn = true;
+            long t = 0;
+            for (int i = 0; i < times; i++) {
+                main.postDelayed(() -> { if (gen == generation) set(true); }, t);
+                main.postDelayed(() -> { if (gen == generation) set(false); }, t + onMs);
+                t += onMs + offMs;
+            }
+        });
+    }
+
+    private boolean isFront() {
+        try {
+            Class<?> sm = Class.forName("com.motorola.camera.settings.SettingsManager", true, appLoader);
+            Class<?> helper = Class.forName("com.motorola.camera.settings.SettingsHelper", true, appLoader);
+            Object type = sm.getMethod("getCurrentCameraType").invoke(null);
+            for (Method m : helper.getMethods())
+                if (m.getName().equals("isFrontCameraType") && m.getParameterCount() == 1)
+                    return (Boolean) m.invoke(null, type);
+        } catch (Throwable t) {
+            mod.log(Log.WARN, Hook.TAG, "done flash: front check failed: " + t);
+        }
+        return false;
+    }
+
     private void stop() {
         generation++;
         set(false);
@@ -152,6 +190,7 @@ final class TimerFlash {
                 ours.remove();
             }
             lit = on;
+            if (on && logNextOn) { logNextOn = false; mod.log(Log.INFO, Hook.TAG, "done flash: torch request accepted"); }
             if (on && !loggedOk) { loggedOk = true; mod.log(Log.INFO, Hook.TAG, "timer flash: torch request accepted"); }
         } catch (Throwable t) {
             mod.log(Log.WARN, Hook.TAG, "timer flash " + (on ? "on" : "off") + " failed: " + t);

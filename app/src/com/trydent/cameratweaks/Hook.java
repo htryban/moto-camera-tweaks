@@ -52,11 +52,17 @@ public class Hook extends XposedModule {
             hooked++;
         }
         log(Log.INFO, TAG, hooked == 1 ? "control panel delay hook installed" : "control panel delay hook: " + hooked + " constructors hooked");
+        TimerFlash flash = new TimerFlash(this);
         try {
-            new TimerFlash(this).install(cl);
+            flash.install(cl);
             log(Log.INFO, TAG, "timer flash hooks installed");
         } catch (Throwable t) {
             log(Log.WARN, TAG, "timer flash install failed", t);
+        }
+        try {
+            new Burst(this, flash).install(cl);
+        } catch (Throwable t) {
+            log(Log.WARN, TAG, "burst install failed", t);
         }
         try {
             new Remote(this).install(cl);
