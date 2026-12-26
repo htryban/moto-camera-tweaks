@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Moto Camera Tweaks icon">
+
 # Moto Camera Tweaks
 
 An LSPosed module for the stock Motorola camera app (`com.motorola.camera5`).
@@ -85,7 +87,7 @@ must share its full source under the same license.
 The LSPosed API sources in `app/libxposed-api` are from [libxposed](https://github.com/libxposed/api),
 under Apache 2.0 (see the LICENSE file there).
 
-### Name
+### Name and icon
 
-The license covers the code, not the Moto Camera Tweaks name. If you publish a modified version, give
-it a different name and module ID so it isn't mistaken for this module.
+The license covers the code, not the Moto Camera Tweaks name or its icon. If you publish a modified
+version, give it a different name, icon and module ID so it isn't mistaken for this module.
